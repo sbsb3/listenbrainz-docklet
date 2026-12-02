@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the docklet-lastfm package.
+# This file is distributed under the same license as the docklet-listenbrainz package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: docklet-lastfm\n"
+"Project-Id-Version: docklet-listenbrainz\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-06-26 11:20-1000\n"
+"POT-Creation-Date: 2026-12-02 17:11-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,112 +18,100 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: LastfmDockItem.vala:403
+#: ListenBrainzDockItem.vala:561
 msgid "No recent tracks found"
 msgstr ""
 
-#: LastfmDockItem.vala:410
+#: ListenBrainzDockItem.vala:568
 msgid "Refresh Now"
 msgstr ""
 
-#: LastfmDockItem.vala:424
+#: ListenBrainzDockItem.vala:582
 #, c-format
 msgid "Recent Tracks for %s (%d)"
 msgstr ""
 
-#: LastfmDockItem.vala:540
+#: ListenBrainzDockItem.vala:704
 msgid "Just now"
 msgstr ""
 
-#: LastfmDockItem.vala:543
+#: ListenBrainzDockItem.vala:707
 #, c-format
 msgid "%ld minute ago"
 msgid_plural "%ld minutes ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: LastfmDockItem.vala:546
+#: ListenBrainzDockItem.vala:710
 #, c-format
 msgid "%ld hour ago"
 msgid_plural "%ld hours ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: LastfmDockItem.vala:549
+#: ListenBrainzDockItem.vala:713
 #, c-format
 msgid "%ld day ago"
 msgid_plural "%ld days ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: LastfmDockItem.vala:585
-msgid "Last.fm Preferences"
+#: ListenBrainzDockItem.vala:752
+msgid "ListenBrainz Preferences"
 msgstr ""
 
-#: LastfmDockItem.vala:588
+#: ListenBrainzDockItem.vala:755
 msgid "_Cancel"
 msgstr ""
 
-#: LastfmDockItem.vala:589
+#: ListenBrainzDockItem.vala:756
 msgid "_OK"
 msgstr ""
 
-#: LastfmDockItem.vala:606
-msgid "API Key:"
-msgstr ""
-
-#: LastfmDockItem.vala:611
-msgid "Enter your Last.fm API key"
-msgstr ""
-
-#: LastfmDockItem.vala:613
+#: ListenBrainzDockItem.vala:773
 msgid "Username:"
 msgstr ""
 
-#: LastfmDockItem.vala:618
-msgid "Enter your Last.fm username"
+#: ListenBrainzDockItem.vala:778
+msgid "Enter your ListenBrainz username"
 msgstr ""
 
-#: LastfmDockItem.vala:620
+#: ListenBrainzDockItem.vala:780
 msgid "Max Tracks:"
 msgstr ""
 
-#: LastfmDockItem.vala:626
+#: ListenBrainzDockItem.vala:786
 msgid "Rounded Corners:"
 msgstr ""
 
-#: LastfmDockItem.vala:632
-msgid "Get your API key from: https://www.last.fm/api/account/create"
-msgstr ""
-
-#: LastfmDockItem.vala:671
+#: ListenBrainzDockItem.vala:817
 msgid "View Profile"
 msgstr ""
 
-#: LastfmDockItem.vala:681
+#: ListenBrainzDockItem.vala:827
 msgid "Preferences"
 msgstr ""
 
-#: LastfmDockItem.vala:690
+#: ListenBrainzDockItem.vala:836
 msgid "About"
 msgstr ""
 
-#: LastfmDockItem.vala:704
-msgid "Last.fm Docklet"
+#: ListenBrainzDockItem.vala:850
+msgid "ListenBrainz Docklet"
 msgstr ""
 
-#: LastfmDockItem.vala:706
-msgid "Lists recent tracks scrobbled to Last.fm"
+#: ListenBrainzDockItem.vala:852
+msgid "Lists recent listens submitted to ListenBrainz"
 msgstr ""
 
-#: LastfmDockItem.vala:708
+#: ListenBrainzDockItem.vala:854
 msgid "GitHub Repository"
 msgstr ""
 
-#: LastfmDocklet.vala:23
-msgid "Last.fm"
+#: ListenBrainzDocklet.vala:25
+msgid "ListenBrainz"
 msgstr ""
 
-#: LastfmDocklet.vala:27
-msgid "A small Last.fm docklet"
+#: ListenBrainzDocklet.vala:29
+msgid "A small ListenBrainz docklet"
 msgstr ""

@@ -1,5 +1,5 @@
 project(
-  'docklet-lastfm',
+  'docklet-listenbrainz',
   'vala',
   'c',
   version: '0.1.1',
@@ -19,7 +19,7 @@ customconf.set('GETTEXT_PACKAGE', meson.project_name())
 
 # Generate resource file
 gnome = import('gnome')
-resources = gnome.compile_resources('resources', 'lastfm.gresource.xml', source_dir: '.', c_name: 'resources')
+resources = gnome.compile_resources('resources', 'listenbrainz.gresource.xml', source_dir: '.', c_name: 'resources')
 
 add_project_arguments(
   [
@@ -36,17 +36,17 @@ add_project_arguments(
 
 # Source files
 sources = [
-  'LastfmDocklet.vala',
-  'LastfmDockItem.vala',
-  'LastfmPreferences.vala',
-  'LastfmClient.vala',
+  'ListenBrainzDocklet.vala',
+  'ListenBrainzDockItem.vala',
+  'ListenBrainzPreferences.vala',
+  'ListenBrainzClient.vala',
   'config.vapi',
   resources,
 ]
 
 # Build the shared module
 shared_module(
-  'docklet-lastfm',
+  'docklet-listenbrainz',
   sources,
   dependencies: [gtk_dep, plank_dep, soup_dep, json_dep],
   install: true,

@@ -1,15 +1,15 @@
 using Plank;
 using Cairo;
 
-namespace Lastfm {
-  public class LastfmDockItem : DockletItem {
+namespace ListenBrainz {
+  public class ListenBrainzDockItem : DockletItem {
     private const uint FETCH_INTERVAL_SECONDS = 60;
     private const int ALBUM_ICON_SIZE = 256;
     private const int MENU_ICON_SIZE = 32;
     private const int MAX_TRACK_DISPLAY_CHARS = 40;
 
     Gdk.Pixbuf icon_pixbuf;
-    LastfmPreferences prefs;
+    ListenBrainzPreferences prefs;
 
     private uint fetch_timer_id = 0;
     private uint debounce_timer_id = 0;
@@ -20,7 +20,7 @@ namespace Lastfm {
     private bool removed = false;
     private ulong prefs_handler_id = 0;
 
-    private LastfmClient lastfm_client;
+    private ListenBrainzClient lb_client;
     private Gee.ArrayList<Track> recent_tracks;
     private string last_fingerprint = "";
     private string last_icon_key = "";
@@ -30,26 +30,26 @@ namespace Lastfm {
     private uint menu_rebuild_idle_id = 0;
     private int64 menu_built_at = 0;
 
-    public LastfmDockItem.with_dockitem_file(GLib.File file) {
-      GLib.Object(Prefs : new LastfmPreferences.with_file(file));
+    public ListenBrainzDockItem.with_dockitem_file(GLib.File file) {
+      GLib.Object(Prefs : new ListenBrainzPreferences.with_file(file));
     }
 
     construct {
       notify["Container"].connect(handle_container_changed);
 
-      prefs = (LastfmPreferences) Prefs;
-      Icon = "resource://" + Lastfm.G_RESOURCE_PATH + "/icons/lastfm.png";
+      prefs = (ListenBrainzPreferences) Prefs;
+      Icon = "resource://" + ListenBrainz.G_RESOURCE_PATH + "/icons/listenbrainz.png";
 
       try {
-        icon_pixbuf = new Gdk.Pixbuf.from_resource(Lastfm.G_RESOURCE_PATH + "/icons/lastfm.png");
+        icon_pixbuf = new Gdk.Pixbuf.from_resource(ListenBrainz.G_RESOURCE_PATH + "/icons/listenbrainz.png");
       } catch (Error e) {
         warning("Error: " + e.message);
       }
 
-      lastfm_client = new LastfmClient();
+      lb_client = new ListenBrainzClient();
       recent_tracks = new Gee.ArrayList<Track> ();
 
-      lastfm_client.update_cache_size(prefs.MaxEntries);
+      lb_client.update_cache_size(prefs.MaxEntries);
 
       setup_preference_monitoring();
 
@@ -60,7 +60,7 @@ namespace Lastfm {
       });
     }
 
-    ~LastfmDockItem() {
+    ~ListenBrainzDockItem() {
       remove_timers();
 
       if (cached_menu != null) {
@@ -85,7 +85,7 @@ namespace Lastfm {
 
       remove_timers();
 
-      lastfm_client.cancel_all();
+      lb_client.cancel_all();
 
       if (prefs_handler_id > 0) {
         prefs.disconnect(prefs_handler_id);
@@ -127,12 +127,11 @@ namespace Lastfm {
     [CCode (instance_pos = -1)]
     private void handle_prefs_changed(GLib.Object o, ParamSpec pspec) {
       switch (pspec.name) {
-        case "APIKey":
         case "Username":
           schedule_debounced_fetch();
           break;
         case "MaxEntries":
-          lastfm_client.update_cache_size(prefs.MaxEntries);
+          lb_client.update_cache_size(prefs.MaxEntries);
           schedule_debounced_fetch();
           break;
         case "RoundedCorners":
@@ -185,7 +184,7 @@ namespace Lastfm {
     }
 
     private bool is_configured() {
-      return prefs.APIKey.length > 0 && prefs.Username.length > 0;
+      return prefs.Username.length > 0;
     }
 
     /**
@@ -223,7 +222,7 @@ namespace Lastfm {
       }
 
       if (!is_configured()) {
-        message("Skipping fetch - missing API key or username");
+        message("Skipping fetch - missing username");
         return;
       }
 
@@ -239,7 +238,31 @@ namespace Lastfm {
 
     private async void do_fetch() {
       try {
-        var tracks = yield lastfm_client.get_recent_tracks(prefs.APIKey, prefs.Username, prefs.MaxEntries);
+        var tracks = yield lb_client.get_recent_tracks(prefs.Username, prefs.MaxEntries);
+
+        if (removed) {
+          return;
+        }
+
+        // Hearts and covers of unmatched albums are extras: show the
+        // listens even when these lookups fail
+        try {
+          yield lb_client.load_loved_state(prefs.Username, tracks);
+        } catch (Error e) {
+          if (removed) {
+            return;
+          }
+          warning("Failed to fetch loved tracks: %s", e.message);
+        }
+
+        try {
+          yield lb_client.resolve_missing_covers(tracks);
+        } catch (Error e) {
+          if (removed) {
+            return;
+          }
+          warning("Failed to look up album on MusicBrainz: %s", e.message);
+        }
 
         if (removed) {
           return;
@@ -276,7 +299,7 @@ namespace Lastfm {
         builder.append("|");
         builder.append(track.to_string());
         builder.append(":");
-        builder.append(track.track_url);
+        builder.append(track.recording_mbid);
         builder.append(":");
         builder.append(track.album_name);
         builder.append(":");
@@ -284,7 +307,7 @@ namespace Lastfm {
         builder.append(":");
         builder.append(track.is_loved.to_string());
         builder.append(":");
-        builder.append(lastfm_client.get_best_image_url(track));
+        builder.append(lb_client.get_cover_url(track, ALBUM_ICON_SIZE));
       }
 
       return builder.str;
@@ -305,13 +328,13 @@ namespace Lastfm {
         Text = text;
       }
 
-      var icon_key = lastfm_client.get_best_image_url(most_recent_track) + ":" + prefs.RoundedCorners.to_string();
+      var icon_key = lb_client.get_cover_url(most_recent_track, ALBUM_ICON_SIZE) + ":" + prefs.RoundedCorners.to_string();
       if (icon_key == last_icon_key) {
         return;
       }
 
       try {
-        var pixbuf = yield lastfm_client.get_album_art(most_recent_track, ALBUM_ICON_SIZE);
+        var pixbuf = yield lb_client.get_album_art(most_recent_track, ALBUM_ICON_SIZE);
 
         if (removed) {
           return;
@@ -339,7 +362,7 @@ namespace Lastfm {
     }
 
     /**
-     * Resets the docklet icon to the default Last.fm icon
+     * Resets the docklet icon to the default ListenBrainz icon
      */
     private void reset_to_default_icon() {
       ForcePixbuf = icon_pixbuf;
@@ -629,7 +652,7 @@ namespace Lastfm {
         hbox.pack_end(heart_label, false, false, 0);
       }
 
-      if (!track.is_now_playing && track.date_text.length > 0) {
+      if (!track.is_now_playing && track.timestamp > 0) {
         var time_label = new Gtk.Label(null);
         var time_text = format_relative_time(track.timestamp);
         time_label.set_markup("<small><span color='gray'>" + GLib.Markup.escape_text(time_text) + "</span></small>");
@@ -639,7 +662,7 @@ namespace Lastfm {
       menu_item.add(hbox);
 
       menu_item.activate.connect(() => {
-        open_lastfm_track_page(track);
+        open_track_page(track);
       });
 
       return menu_item;
@@ -650,7 +673,7 @@ namespace Lastfm {
      */
     private async void load_album_art_async(Gtk.Image image_widget, Track track) {
       try {
-        var pixbuf = yield lastfm_client.get_album_art(track, MENU_ICON_SIZE);
+        var pixbuf = yield lb_client.get_album_art(track, MENU_ICON_SIZE);
 
         if (pixbuf != null) {
           image_widget.set_from_pixbuf(pixbuf);
@@ -692,25 +715,28 @@ namespace Lastfm {
     }
 
     /**
-     * Opens the Last.fm page for a track
+     * Opens the ListenBrainz page for a track: the recording's page when
+     * MusicBrainz matched the listen, else a track search
      */
-    private void open_lastfm_track_page(Track track) {
-      if (track.track_url.length > 0) {
-        try {
-          Gtk.show_uri_on_window(null, track.track_url, Gdk.CURRENT_TIME);
-        } catch (Error e) {
-          warning("Failed to open URL %s: %s", track.track_url, e.message);
-        }
+    private void open_track_page(Track track) {
+      string url;
+      if (track.recording_mbid.length > 0) {
+        url = "https://listenbrainz.org/track/%s/".printf(track.recording_mbid);
       } else {
-        message("No URL available for track: %s - %s", track.artist_name, track.track_name);
+        url = "https://listenbrainz.org/search/?search_type=track&search_term="
+          + Uri.escape_string(track.artist_name + " " + track.track_name, null, false);
       }
+      open_url(url);
     }
 
     /**
-     * Opens a Last.fm user profile page
+     * Opens a ListenBrainz user profile page
      */
-    private void open_lastfm_profile_page(string profile) {
-      string url = "https://www.last.fm/user/%s".printf(profile);
+    private void open_profile_page(string profile) {
+      open_url("https://listenbrainz.org/user/%s/".printf(Uri.escape_string(profile, null, false)));
+    }
+
+    private void open_url(string url) {
       try {
         Gtk.show_uri_on_window(null, url, Gdk.CURRENT_TIME);
       } catch (Error e) {
@@ -723,7 +749,7 @@ namespace Lastfm {
      */
     private void show_preferences_dialog() {
       var dialog = new Gtk.Dialog.with_buttons(
-                                               _("Last.fm Preferences"),
+                                               _("ListenBrainz Preferences"),
                                                null,
                                                Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
                                                _("_Cancel"), Gtk.ResponseType.CANCEL,
@@ -744,19 +770,12 @@ namespace Lastfm {
       grid.set_column_spacing(12);
       grid.set_hexpand(true);
 
-      var api_key_label = new Gtk.Label(_("API Key:"));
-      api_key_label.set_halign(Gtk.Align.START);
-      var api_key_entry = new Gtk.Entry();
-      api_key_entry.set_text(prefs.APIKey);
-      api_key_entry.set_hexpand(true);
-      api_key_entry.set_placeholder_text(_("Enter your Last.fm API key"));
-
       var username_label = new Gtk.Label(_("Username:"));
       username_label.set_halign(Gtk.Align.START);
       var username_entry = new Gtk.Entry();
       username_entry.set_text(prefs.Username);
       username_entry.set_hexpand(true);
-      username_entry.set_placeholder_text(_("Enter your Last.fm username"));
+      username_entry.set_placeholder_text(_("Enter your ListenBrainz username"));
 
       var max_entries_label = new Gtk.Label(_("Max Tracks:"));
       max_entries_label.set_halign(Gtk.Align.START);
@@ -770,20 +789,12 @@ namespace Lastfm {
       rounded_corners_switch.set_active(prefs.RoundedCorners);
       rounded_corners_switch.set_halign(Gtk.Align.START);
 
-      var help_label = new Gtk.Label(_("Get your API key from: https://www.last.fm/api/account/create"));
-      help_label.set_halign(Gtk.Align.START);
-      help_label.set_markup("<small><i>" + help_label.get_text() + "</i></small>");
-      help_label.set_line_wrap(true);
-
-      grid.attach(api_key_label, 0, 0, 1, 1);
-      grid.attach(api_key_entry, 1, 0, 1, 1);
-      grid.attach(username_label, 0, 1, 1, 1);
-      grid.attach(username_entry, 1, 1, 1, 1);
-      grid.attach(max_entries_label, 0, 2, 1, 1);
-      grid.attach(max_entries_spin, 1, 2, 1, 1);
-      grid.attach(rounded_corners_label, 0, 3, 1, 1);
-      grid.attach(rounded_corners_switch, 1, 3, 1, 1);
-      grid.attach(help_label, 0, 4, 2, 1);
+      grid.attach(username_label, 0, 0, 1, 1);
+      grid.attach(username_entry, 1, 0, 1, 1);
+      grid.attach(max_entries_label, 0, 1, 1, 1);
+      grid.attach(max_entries_spin, 1, 1, 1, 1);
+      grid.attach(rounded_corners_label, 0, 2, 1, 1);
+      grid.attach(rounded_corners_switch, 1, 2, 1, 1);
 
       content_area.pack_start(grid, true, true, 0);
 
@@ -791,7 +802,6 @@ namespace Lastfm {
 
       dialog.response.connect((response_id) => {
         if (response_id == Gtk.ResponseType.OK) {
-          prefs.APIKey = api_key_entry.get_text().strip();
           prefs.Username = username_entry.get_text().strip();
           prefs.MaxEntries = (int) max_entries_spin.get_value();
           prefs.RoundedCorners = rounded_corners_switch.get_active();
@@ -806,7 +816,7 @@ namespace Lastfm {
       if (prefs.Username != "") {
         var profile_item = new Gtk.MenuItem.with_label(_("View Profile"));
         profile_item.activate.connect(() => {
-          open_lastfm_profile_page(prefs.Username);
+          open_profile_page(prefs.Username);
         });
         items.add(profile_item);
 
@@ -837,15 +847,15 @@ namespace Lastfm {
      */
     private void show_about_dialog() {
       var about_dialog = new Gtk.AboutDialog();
-      about_dialog.set_program_name(_("Last.fm Docklet"));
+      about_dialog.set_program_name(_("ListenBrainz Docklet"));
       about_dialog.set_version(Config.VERSION);
-      about_dialog.set_comments(_("Lists recent tracks scrobbled to Last.fm"));
-      about_dialog.set_website("https://github.com/zquestz/lastfm-docklet");
+      about_dialog.set_comments(_("Lists recent listens submitted to ListenBrainz"));
+      about_dialog.set_website("https://github.com/sbsb3/listenbrainz-docklet");
       about_dialog.set_website_label(_("GitHub Repository"));
       about_dialog.set_license_type(Gtk.License.GPL_3_0);
 
       try {
-        var logo = new Gdk.Pixbuf.from_resource(Lastfm.G_RESOURCE_PATH + "/icons/lastfm.png");
+        var logo = new Gdk.Pixbuf.from_resource(ListenBrainz.G_RESOURCE_PATH + "/icons/listenbrainz.png");
 
         int width, height;
         Gtk.icon_size_lookup(Gtk.IconSize.DIALOG, out width, out height);

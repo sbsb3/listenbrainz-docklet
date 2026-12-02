@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <gresources>
-	<gresource prefix="/at/greyh/lastfm">
-		<file>icons/lastfm.png</file>
+	<gresource prefix="/com/github/sbsb3/listenbrainz">
+		<file>icons/listenbrainz.png</file>
 		<file>icons/missing.png</file>
 	</gresource>
 </gresources>

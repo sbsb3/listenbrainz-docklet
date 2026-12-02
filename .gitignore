@@ -7,6 +7,6 @@ Session.vim
 tags
 
 # Build artifacts
-libdocklet-lastfm.so.vapi
-libdocklet-lastfm.so
+libdocklet-listenbrainz.so.vapi
+libdocklet-listenbrainz.so
 build

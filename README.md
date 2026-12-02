@@ -1,12 +1,21 @@
-# Last.fm Docklet
+# ListenBrainz Docklet
 
-A Last.fm docklet for [Plank Reloaded](https://github.com/zquestz/plank-reloaded).
+A [ListenBrainz](https://listenbrainz.org) docklet for [Plank Reloaded](https://github.com/zquestz/plank-reloaded).
 
-![lastfm-docklet-screenshot](screenshots/screenshot.webp)
+Based on [lastfm-docklet](https://github.com/zquestz/lastfm-docklet) by zquestz.
+
+![listenbrainz-docklet-screenshot](screenshots/screenshot.webp)
 
 ## Features
 
-- Lists recent tracks scrobbled to Last.fm
+- Lists recent listens submitted to ListenBrainz, led by the track playing now
+- Shows the album art of the latest track as the dock icon
+- Marks loved tracks with a heart
+- No API key needed: just your ListenBrainz username
+
+Album art comes from the [Cover Art Archive](https://coverartarchive.org). Listens that
+ListenBrainz has matched to MusicBrainz use the exact cover ListenBrainz shows. The track
+playing now (and any listen not matched yet) is looked up on MusicBrainz by artist and album.
 
 ## Dependencies
 
@@ -18,12 +27,10 @@ A Last.fm docklet for [Plank Reloaded](https://github.com/zquestz/plank-reloaded
 
 ## Installation
 
-### Method 1: Build from source
-
 ```bash
 # Clone the repository
-git clone https://github.com/zquestz/lastfm-docklet.git
-cd lastfm-docklet
+git clone https://github.com/sbsb3/listenbrainz-docklet.git
+cd listenbrainz-docklet
 
 # Build and install
 meson setup --prefix=/usr build
@@ -31,26 +38,21 @@ meson compile -C build
 sudo meson install -C build
 ```
 
-### Method 2: Arch Linux (AUR)
-
-If you're using Arch Linux or an Arch-based distribution, you can install lastfm-docklet via the AUR:
-
-```bash
-yay -S plank-reloaded-docklet-lastfm-git
-```
-
 ## Setup
 
-After installation, open the Plank Reloaded settings, navigate to "Docklets", and drag and drop Last.fm onto your dock.
+After installation, open the Plank Reloaded settings, navigate to "Docklets", and drag and drop ListenBrainz onto your dock.
+Then right click it, choose Preferences, and enter your ListenBrainz username.
 
 ## Usage
 
-- **Left click**: View list of recently scrobbled tracks.
-- **Right click**: Adjust docklet preferences.
+- **Left click**: View list of recent listens. Click a track to open it on ListenBrainz.
+- **Right click**: View your profile or adjust docklet preferences.
 
 ## License
 
 This project is licensed under the GNU General Public License v3.0 (GPL-3.0). See the LICENSE file for details.
+
+The ListenBrainz logo is from [metabrainz-logos](https://github.com/metabrainz/metabrainz-logos) by the MetaBrainz Foundation.
 
 ## Contributing
 

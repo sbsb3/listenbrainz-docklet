@@ -1,4 +1,4 @@
-LastfmDockItem.vala
-LastfmDocklet.vala
-LastfmPreferences.vala
-LastfmClient.vala
+ListenBrainzDockItem.vala
+ListenBrainzDocklet.vala
+ListenBrainzPreferences.vala
+ListenBrainzClient.vala
